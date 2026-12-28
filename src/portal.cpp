@@ -139,33 +139,36 @@ static void save() {
   ESP.restart();
 }
 
+// 기기 화면의 안내: Wi-Fi 에 먼저 연결하고 브라우저를 열면 설정 화면이 뜬다
 static void drawScreen(const String& ap) {
   auto& d = M5.Display;
   d.fillScreen(TFT_BLACK);
   d.fillRect(0, 0, 240, 18, 0x2D7F);
-  d.setTextColor(TFT_BLACK, 0x2D7F);
   d.setTextSize(1);
-  d.setCursor(4, 5);
-  d.print("SETUP");
+  d.setFont(&fonts::efontKR_16);
+  d.setTextColor(TFT_BLACK, 0x2D7F);
+  d.setCursor(4, 1);
+  d.print("설정");
   d.setTextColor(TFT_WHITE, TFT_BLACK);
-  d.setCursor(6, 28);
-  d.print("1. Wi-Fi");
+  d.setCursor(4, 22);
+  d.print("1. 이 Wi-Fi 에 먼저 연결");
+  d.setCursor(4, 60);
+  d.print("2. 브라우저를 열면 설정 화면");
+  d.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+  d.setCursor(4, 78);
+  d.print("   안 뜨면 주소창에");
+  d.setFont(&fonts::Font0);
   d.setTextSize(2);
   d.setTextColor(TFT_YELLOW, TFT_BLACK);
-  d.setCursor(6, 42);
+  d.setCursor(28, 41);
   d.print(ap);
-  d.setTextSize(1);
-  d.setTextColor(TFT_WHITE, TFT_BLACK);
-  d.setCursor(6, 70);
-  d.print("2. Browser");
-  d.setTextSize(2);
   d.setTextColor(TFT_CYAN, TFT_BLACK);
-  d.setCursor(6, 84);
+  d.setCursor(28, 98);
   d.print("192.168.4.1");
   d.setTextSize(1);
   d.setTextColor(TFT_DARKGREY, TFT_BLACK);
-  d.setCursor(6, 118);
-  d.print("2.4GHz only   power button = restart");
+  d.setCursor(4, 124);
+  d.print("2.4GHz only");
 }
 
 void portalRun() {

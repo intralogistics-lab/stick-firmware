@@ -21,8 +21,8 @@ B 버튼은 뗄 때 판정합니다. 1초가 지나면 화면에 진행 막대�
 
 처음 켰을 때(저장된 설정이 없을 때)와 B 버튼 5초에 열립니다. 기기가 `STICK-XXXX` 라는 Wi-Fi 를 띄우고, 화면에 그 이름과 주소를 보여 줍니다.
 
-1. 휴대폰이나 PC 의 Wi-Fi 목록에서 `STICK-XXXX` 에 접속합니다 (비밀번호 없음).
-2. 설정 화면이 저절로 뜹니다. 안 뜨면 브라우저에서 `192.168.4.1` 을 엽니다.
+1. 휴대폰이나 PC 의 Wi-Fi 목록에서 `STICK-XXXX` 에 **먼저 연결**합니다 (비밀번호 없음). 연결하지 않은 채 주소만 열면 빈 화면이 나옵니다.
+2. 브라우저를 열면 설정 화면이 뜹니다. 안 뜨면 주소창에 `http://192.168.4.1` 을 적습니다 (`https` 는 안 됩니다).
 3. 값을 넣고 **저장하고 다시 켜기**를 누릅니다.
 
 | 항목 | 설명 |
@@ -111,6 +111,22 @@ pio run -t upload --upload-port /dev/cu.usbmodemXXXXXX
 pio device monitor -b 115200              # 기기가 찍는 로그 보기
 ```
 
+## 설치 페이지 (수강생용)
+
+수강생은 PlatformIO 없이 크롬/엣지에서 USB 로 설치합니다. 페이지는 `web/index.html` 이고, `main` 에 올라가면 GitHub Actions 가 펌웨어를 빌드해 GitHub Pages 에 함께 올립니다 (`.github/workflows/pages.yml`).
+
+- 설치는 네 파일(부트로더 · 파티션 표 · 부팅 선택 · 펌웨어)을 각자 자리에 씁니다. 설정이 저장된 영역은 건드리지 않으므로 다시 설치해도 Wi-Fi·브로커·기기 ID 가 남습니다.
+- 페이지는 기기에 리셋 신호를 보내지 않습니다. 전원 버튼 2~3초(초록 불 깜빡임)로 설치 모드에 넣은 뒤 설치하고, 끝나면 전원 버튼을 한 번 눌러 켭니다.
+- 브라우저에서 기기에 쓰는 부분은 [esptool-js](https://github.com/espressif/esptool-js) 0.8.1 (Apache-2.0)을 `web/vendor/` 에 넣어 씁니다.
+
+올리기 전에 내 PC 에서 미리 보기:
+
+```bash
+pio run
+tools/make_site.sh
+cd site && python3 -m http.server 8000      # 크롬에서 http://localhost:8000
+```
+
 ## 로직 시험 (PC)
 
 두 모드의 메시지 규칙은 기기 없이 PC 에서 시험합니다. 화면·Wi-Fi·센서는 흉내로 바꿔 끼우고, 보낸 메시지를 모아 확인합니다. `g++` 와 `git` 이 필요합니다.
@@ -130,4 +146,6 @@ src/sensor.cpp     센서 모드
 src/robot.cpp      로봇 모드
 src/ui.*           두 모드가 함께 쓰는 화면 조각
 test/host/         PC 에서 돌리는 로직 시험
+web/               설치 페이지
+tools/make_site.sh 설치 페이지에 올릴 폴더(site/) 만들기
 ```
