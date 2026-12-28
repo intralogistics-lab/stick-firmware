@@ -14,13 +14,14 @@ mkdir -p site/fw
 cp -R web/. site/
 cp "$BUILD/bootloader.bin" "$BUILD/partitions.bin" "$BUILD/firmware.bin" site/fw/
 cp "$BOOT_APP0" site/fw/boot_app0.bin
-VERSION="$(git rev-parse --short HEAD 2>/dev/null || echo local)"
-BUILT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# 페이지에 보이는 버전은 빌드한 날짜와 시각(한국 시간). commit 은 문의가 왔을 때 대조하는 용도로만 적어 둔다
+VERSION="$(TZ=Asia/Seoul date +%Y-%m-%d\ %H:%M)"
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo local)"
 # 설정이 저장된 영역(0x9000~)은 건드리지 않도록 네 파일을 각자 자리에 쓴다
 cat > site/fw/manifest.json <<JSON
 {
   "version": "$VERSION",
-  "built": "$BUILT",
+  "commit": "$COMMIT",
   "chip": "ESP32-S3",
   "files": [
     { "path": "fw/bootloader.bin", "address": 0 },

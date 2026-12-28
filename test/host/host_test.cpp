@@ -272,6 +272,7 @@ static void sensorTests() {
   subscribed.clear();
   const String T = "lab/t01/device/AMR-HONG";
   cfg.mode = MODE_SENSOR;
+  Wire.present = true;
   sensorBegin();
   check(willTopic == T + "/connection" && will.indexOf("CONNECTION_BROKEN") > 0, "will = connection CONNECTION_BROKEN");
   up = true;
@@ -284,6 +285,7 @@ static void sensorTests() {
   for (auto& s : sent) n += s.topic.endsWith("/telemetry");
   JsonDocument t = lastOn("/telemetry");
   check(n == 4 && t["seq"] == 4, "telemetry every 2 s, seq from 1");
+  check(t["temp"] == 23.4f && t["humi"] == 48.2f && !t["pressure"].is<float>(), "values come from the sensor (no pressure sensor -> no pressure field)");
   float temp = t["temp"], humi = t["humi"];
   check(t["serial"] == "AMR-HONG" && temp > -40 && temp < 125 && humi >= 0 && humi <= 100 && t["battery"] == 87 && t["uptime"].is<int>() && t["ts"].is<const char*>(),
         "telemetry has the documented fields");
@@ -313,6 +315,20 @@ static void sensorTests() {
   onMessage(T + "/command", String("not json"));
   check(sent.size() == count, "no commandId / broken JSON -> no ack");
   sensorDraw();
+
+  Wire.present = false;                         // 쓰는 중에 케이블이 빠짐
+  runFor(2600, sensorLoop);
+  count = sent.size();
+  runFor(6000, sensorLoop);
+  check(sent.size() == count, "sensor unplugged -> nothing is sent (no made-up values)");
+  check(linkMqtt(), "still connected while the sensor is missing");
+  sensorDraw();
+  Wire.present = true;                          // 다시 꽂음
+  runFor(5000, sensorLoop);
+  n = 0;
+  for (size_t i = count; i < sent.size(); i++) n += sent[i].topic.endsWith("/telemetry");
+  uint32_t lastSeq = lastOn("/telemetry")["seq"];
+  check(n >= 1 && lastOn("/telemetry")["temp"] == 23.4f && lastSeq > 4, "plugged back in -> telemetry resumes within a few seconds, seq continues");
   sensorGoodbye();
   check(lastOn("/connection")["connectionState"] == "OFFLINE", "leaving on purpose -> OFFLINE");
 }

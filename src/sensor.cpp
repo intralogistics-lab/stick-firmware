@@ -96,10 +96,8 @@ static void sample() {
         return;
       }
     }
-    float sec = millis() / 1000.0f;                         // 센서가 없는 동안은 지어낸 값 (화면에 NO SENSOR)
-    temp = 24.0f + 2.0f * sinf(sec / 40.0f) + random(-10, 10) / 100.0f;
-    humi = 50.0f + 8.0f * sinf(sec / 55.0f + 1.0f) + random(-30, 30) / 100.0f;
-    pressure = 1012.6f + random(-20, 20) / 100.0f;
+    temp = humi = pressure = NAN;                           // 센서가 없는 동안은 아무 값도 보내지 않는다
+    return;
   }
   if (histN < 60) {
     histT[histN] = temp;
@@ -241,17 +239,36 @@ void sensorDraw() {
   canvas.fillScreen(TFT_BLACK);
   uiTopBar(haveSht ? "SENSOR" : "NO SENSOR", bandColor ? bandColor : haveSht ? 0x2D7F : TFT_ORANGE);
   if (bandColor) canvas.fillRect(0, 30, 240, 4, bandColor);  // 색 띠 (band 명령)
+  if (!haveSht) {                                            // 센서가 없으면 꽂으라는 안내만 보여 준다
+    canvas.setTextSize(3);
+    canvas.setTextColor(TFT_ORANGE, TFT_BLACK);
+    canvas.setCursor(38, 44);
+    canvas.print("NO SENSOR");
+    canvas.setTextSize(1);
+    canvas.setFont(&fonts::efontKR_16);
+    canvas.setTextColor(TFT_WHITE, TFT_BLACK);
+    canvas.setCursor(20, 78);
+    canvas.print("센서 케이블을 꽂아 주세요");
+    canvas.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+    canvas.setCursor(20, 98);
+    canvas.print("꽂을 때까지 값을 보내지 않음");
+    canvas.setFont(&fonts::Font0);
+    canvas.setTextColor(TFT_DARKGREY, TFT_BLACK);
+    canvas.setCursor(4, 126);
+    canvas.print("B 5s: setup");
+    return;
+  }
 
   // 왼쪽: 지금 값
   canvas.setTextSize(3);
-  canvas.setTextColor(!haveSht ? TFT_DARKGREY : temp > TEMP_LINE ? TFT_RED : TFT_YELLOW, TFT_BLACK);
+  canvas.setTextColor(temp > TEMP_LINE ? TFT_RED : TFT_YELLOW, TFT_BLACK);
   canvas.setCursor(4, 40);
   if (isnan(temp)) canvas.print("--.-"); else canvas.printf("%4.1f", temp);
   canvas.setTextSize(1);
   canvas.setCursor(78, 54);
   canvas.print("C");
   canvas.setTextSize(3);
-  canvas.setTextColor(!haveSht ? TFT_DARKGREY : humi > HUMI_LINE ? TFT_RED : TFT_CYAN, TFT_BLACK);
+  canvas.setTextColor(humi > HUMI_LINE ? TFT_RED : TFT_CYAN, TFT_BLACK);
   canvas.setCursor(4, 68);
   if (isnan(humi)) canvas.print("--.-"); else canvas.printf("%4.1f", humi);
   canvas.setTextSize(1);
@@ -259,10 +276,7 @@ void sensorDraw() {
   canvas.print("%");
   canvas.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
   canvas.setCursor(4, 96);
-  if (!haveSht) {
-    canvas.setTextColor(TFT_ORANGE, TFT_BLACK);
-    canvas.print("NOT REAL VALUES");
-  } else if (!isnan(pressure)) {
+  if (!isnan(pressure)) {
     canvas.printf("%.1f hPa", pressure);
   }
 

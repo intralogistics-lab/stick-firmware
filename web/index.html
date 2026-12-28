@@ -146,7 +146,7 @@ if (!("serial" in navigator)) {
 let manifest = null;
 fetch("fw/manifest.json", { cache: "no-store" })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-  .then((m) => { manifest = m; $("version").textContent = `펌웨어 ${m.version} · ${m.built.slice(0, 10)}`; })
+  .then((m) => { manifest = m; $("version").textContent = `펌웨어 ${m.version}`; })
   .catch(() => { say("펌웨어 파일을 찾지 못했습니다. 잠시 뒤 새로 고쳐 주세요.", "bad"); buttons.forEach((b) => (b.disabled = true)); });
 
 async function loadFiles() {
