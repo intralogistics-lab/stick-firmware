@@ -15,10 +15,12 @@ static uint32_t seq = 0;
 static float temp = NAN, humi = NAN, pressure = NAN;
 static bool haveSht = false, haveQmp = false;
 static QMP6988 qmp;
+static bool shtLogged = true;
 static int sdaPin = 9, sclPin = 10;                         // Grove 단자
 static float histT[60], histH[60];
 static int histN = 0;
-static uint32_t lastSample = 0, lastTelemetry = 0;
+static uint32_t lastSample = 0, lastTelemetry = 0, lastProbe = 0;
+static int failCount = 0;
 
 static uint16_t bandColor = 0;                              // 0 = 꺼짐
 static String shownText;
@@ -46,7 +48,10 @@ static void busBegin() {
     int t = sdaPin; sdaPin = sclPin; sclPin = t;            // 케이블 선 순서가 반대인 경우
   }
   if (haveQmp) haveQmp = qmp.begin(&Wire, QMP6988_SLAVE_ADDRESS_L, sdaPin, sclPin, 100000U);
-  Serial.printf("[env] SHT30 %s, QMP6988 %s\n", haveSht ? "ok" : "none", haveQmp ? "ok" : "none");
+  if (haveSht != shtLogged) {
+    shtLogged = haveSht;
+    Serial.printf("[env] SHT30 %s, QMP6988 %s\n", haveSht ? "ok" : "none", haveQmp ? "ok" : "none");
+  }
 }
 
 // SHT30 한 번 측정
@@ -66,17 +71,35 @@ static bool readSht30(float& t, float& h) {
 
 static void sample() {
   float t, h;
-  if (haveSht && readSht30(t, h)) {
-    temp = t;
-    humi = h;
-    if (haveQmp && qmp.update()) pressure = qmp.pressure / 100.0f;
-  } else if (!haveSht) {                                    // 센서가 없으면 지어낸 값 (화면에 NO SENSOR 표시)
-    float s = millis() / 1000.0f;
-    temp = 24.0f + 2.0f * sinf(s / 40.0f) + random(-10, 10) / 100.0f;
-    humi = 50.0f + 8.0f * sinf(s / 55.0f + 1.0f) + random(-30, 30) / 100.0f;
+  if (haveSht) {
+    if (readSht30(t, h)) {
+      failCount = 0;
+      temp = t;
+      humi = h;
+      if (haveQmp && qmp.update()) pressure = qmp.pressure / 100.0f;
+    } else if (++failCount >= 4) {                          // 2초 동안 답이 없으면 빠진 것으로 본다
+      haveSht = haveQmp = false;
+      pressure = NAN;
+      M5.Speaker.tone(400, 200);
+    } else {
+      return;                                               // 이번 측정만 실패: 앞의 값을 그대로 둔다
+    }
+  }
+  if (!haveSht) {
+    if (millis() - lastProbe >= 2000) {                     // 켠 뒤에 꽂아도 알아채도록 2초마다 다시 찾는다
+      lastProbe = millis();
+      busBegin();
+      if (haveSht) {
+        failCount = 0;
+        histN = 0;
+        M5.Speaker.tone(2600, 120);
+        return;
+      }
+    }
+    float sec = millis() / 1000.0f;                         // 센서가 없는 동안은 지어낸 값 (화면에 NO SENSOR)
+    temp = 24.0f + 2.0f * sinf(sec / 40.0f) + random(-10, 10) / 100.0f;
+    humi = 50.0f + 8.0f * sinf(sec / 55.0f + 1.0f) + random(-30, 30) / 100.0f;
     pressure = 1012.6f + random(-20, 20) / 100.0f;
-  } else {
-    return;                                                 // 이번 측정 실패: 앞의 값을 그대로 둔다
   }
   if (histN < 60) {
     histT[histN] = temp;
@@ -216,19 +239,19 @@ void sensorLoop() {
 
 void sensorDraw() {
   canvas.fillScreen(TFT_BLACK);
-  uiTopBar(haveSht ? "SENSOR" : "NO SENSOR", bandColor ? bandColor : 0x2D7F);
+  uiTopBar(haveSht ? "SENSOR" : "NO SENSOR", bandColor ? bandColor : haveSht ? 0x2D7F : TFT_ORANGE);
   if (bandColor) canvas.fillRect(0, 30, 240, 4, bandColor);  // 색 띠 (band 명령)
 
   // 왼쪽: 지금 값
   canvas.setTextSize(3);
-  canvas.setTextColor(temp > TEMP_LINE ? TFT_RED : TFT_YELLOW, TFT_BLACK);
+  canvas.setTextColor(!haveSht ? TFT_DARKGREY : temp > TEMP_LINE ? TFT_RED : TFT_YELLOW, TFT_BLACK);
   canvas.setCursor(4, 40);
   if (isnan(temp)) canvas.print("--.-"); else canvas.printf("%4.1f", temp);
   canvas.setTextSize(1);
   canvas.setCursor(78, 54);
   canvas.print("C");
   canvas.setTextSize(3);
-  canvas.setTextColor(humi > HUMI_LINE ? TFT_RED : TFT_CYAN, TFT_BLACK);
+  canvas.setTextColor(!haveSht ? TFT_DARKGREY : humi > HUMI_LINE ? TFT_RED : TFT_CYAN, TFT_BLACK);
   canvas.setCursor(4, 68);
   if (isnan(humi)) canvas.print("--.-"); else canvas.printf("%4.1f", humi);
   canvas.setTextSize(1);
@@ -238,7 +261,7 @@ void sensorDraw() {
   canvas.setCursor(4, 96);
   if (!haveSht) {
     canvas.setTextColor(TFT_ORANGE, TFT_BLACK);
-    canvas.print("made-up values");
+    canvas.print("NOT REAL VALUES");
   } else if (!isnan(pressure)) {
     canvas.printf("%.1f hPa", pressure);
   }
