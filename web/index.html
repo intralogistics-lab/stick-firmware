@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실습 기기 펌웨어 설치</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#1c2128; --sub:#5f6b7a; --line:#dfe2e7; --bg:#f4f5f7; --card:#fff; --blue:#2563eb; --green:#14804a; --red:#c62828; --amber:#9a6700; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  .lead { color:var(--sub); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-bottom:16px; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  ol.steps { margin:0; padding:0; list-style:none; counter-reset:step; }
+  ol.steps > li { position:relative; padding:0 0 18px 44px; counter-increment:step; }
+  ol.steps > li:last-child { padding-bottom:0; }
+  ol.steps > li::before { content:counter(step); position:absolute; left:0; top:0; width:30px; height:30px; border-radius:50%; background:var(--ink); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; font-size:15px; }
+  ol.steps b.t { display:block; }
+  ol.steps span.d { color:var(--sub); font-size:15px; }
+  .notice { border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:15px; }
+  .notice.bad { background:#fdecec; color:var(--red); }
+  .notice.warn { background:#fff6db; color:var(--amber); }
+  button { font:inherit; font-weight:700; border:0; border-radius:10px; padding:13px 20px; background:var(--blue); color:#fff; cursor:pointer; }
+  button:disabled { background:#aab4c3; cursor:default; }
+  button.ghost { background:none; color:var(--blue); padding:6px 0; font-weight:500; text-decoration:underline; }
+  .row { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  progress { width:100%; height:14px; margin-top:14px; }
+  #status { margin-top:10px; font-weight:600; min-height:1.6em; }
+  #status.ok { color:var(--green); }
+  #status.bad { color:var(--red); }
+  pre { background:#12161c; color:#cfd6e0; border-radius:8px; padding:12px; font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; max-height:220px; overflow:auto; white-space:pre-wrap; margin:12px 0 0; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:var(--sub); font-size:14px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--sub); font-weight:600; width:38%; }
+  code { background:#eef0f3; border-radius:4px; padding:1px 5px; font-size:14px; }
+  .ver { color:var(--sub); font-size:13px; }
+  .buttons { display:grid; grid-template-columns:minmax(220px, 300px) 1fr; gap:18px; align-items:center; }
+  .buttons svg { width:100%; height:auto; }
+  @media (max-width:620px) { .buttons { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>실습 기기 펌웨어 설치</h1>
+  <p class="lead">M5StickS3 에 실습용 펌웨어를 넣습니다. 3분쯤 걸립니다. <span class="ver" id="version"></span></p>
+
+  <div class="notice bad" id="unsupported" hidden>
+    이 브라우저에서는 설치할 수 없습니다. <b>PC 의 크롬 또는 엣지</b>로 이 페이지를 열어 주세요. (사파리, 파이어폭스, 휴대폰 브라우저는 USB 기기에 연결하는 기능이 없습니다)
+  </div>
+
+  <div class="card">
+    <h2>기기의 버튼 세 개</h2>
+    <div class="buttons">
+      <svg viewBox="0 0 300 250" role="img" aria-label="기기 앞면 그림: 화면 아래 가운데에 A 버튼, 오른쪽 옆면에 B 버튼, 왼쪽 옆면 아래에 전원 버튼, 아래쪽 끝에 USB-C 단자">
+        <rect x="102" y="14" width="96" height="206" rx="14" fill="#3a3f47"/>
+        <rect x="116" y="34" width="68" height="112" rx="5" fill="#f4f5f7"/>
+        <text x="150" y="95" text-anchor="middle" font-size="12" fill="#8a94a3">화면</text>
+        <rect x="132" y="170" width="36" height="12" rx="6" fill="#2f9bff"/>
+        <rect x="198" y="118" width="6" height="26" rx="3" fill="#2f9bff"/>
+        <rect x="96" y="176" width="6" height="18" rx="3" fill="#c7ccd4"/>
+        <rect x="136" y="216" width="28" height="8" rx="3" fill="#11151a"/>
+        <g font-size="13" fill="#1c2128" font-weight="700">
+          <text x="232" y="180" >A 버튼</text>
+          <text x="232" y="126">B 버튼</text>
+          <text x="6" y="180">전원 버튼</text>
+        </g>
+        <g font-size="11" fill="#5f6b7a">
+          <text x="232" y="195">앞면 가운데</text>
+          <text x="232" y="141">오른쪽 옆면</text>
+          <text x="6" y="195">왼쪽 옆면 아래</text>
+          <text x="150" y="242" text-anchor="middle">USB-C</text>
+        </g>
+        <g stroke="#8a94a3" stroke-width="1" fill="none">
+          <path d="M170 176 H228"/>
+          <path d="M206 124 H228"/>
+          <path d="M94 184 H72"/>
+        </g>
+      </svg>
+      <table>
+        <tr><th>A 버튼</th><td>앞면 화면 아래의 파란 버튼</td></tr>
+        <tr><th>B 버튼</th><td>옆면의 파란 버튼</td></tr>
+        <tr><th>전원 버튼</th><td>USB-C 단자 쪽 옆면 아래의 <b>작은 버튼</b>. 설치할 때 쓰는 것은 이 버튼입니다<br>길게(2~3초) = 설치 모드 · 한 번 = 켜기 · 두 번 = 끄기</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>설치 순서</h2>
+    <ol class="steps">
+      <li><b class="t">기기를 USB 케이블로 PC 에 연결합니다</b>
+        <span class="d">드라이버는 필요 없습니다. 충전 전용 케이블은 안 됩니다. 기기와 함께 받은 케이블을 쓰세요.</span></li>
+      <li><b class="t">전원 버튼을 2~3초 누릅니다</b>
+        <span class="d">초록 불이 <b>깜빡이기 시작하면</b> 손을 뗍니다. 화면은 꺼져도 됩니다. 깜빡이지 않으면 한 번 더 길게 누릅니다.</span></li>
+      <li><b class="t">아래 버튼을 누르고, 뜨는 목록에서 기기를 고릅니다</b>
+        <span class="d">목록에 <code>USB JTAG/serial debug unit</code> 으로 나옵니다. 고른 뒤 "연결"을 누르면 설치가 시작됩니다.</span>
+        <div class="row">
+          <button id="install">연결하고 설치</button>
+          <button class="ghost" id="installAll" title="목록에 기기가 보이지 않을 때">목록에 안 보이면: 모든 포트 보기</button>
+        </div>
+        <progress id="bar" value="0" max="100" hidden></progress>
+        <div id="status"></div>
+        <details><summary>자세한 기록</summary><pre id="log"></pre></details>
+      </li>
+      <li><b class="t">"설치가 끝났습니다"가 나오면 전원 버튼을 한 번 누릅니다</b>
+        <span class="d">기기가 켜지고 설정 안내 화면이 나옵니다. 스스로 켜지지 않으니 꼭 한 번 눌러 주세요.</span></li>
+      <li><b class="t">기기 화면의 안내대로 설정합니다</b>
+        <span class="d">휴대폰이나 PC 의 Wi-Fi 를 기기 화면에 나온 <code>STICK-XXXX</code> 에 <b>먼저 연결</b>하고 브라우저를 열면 설정 화면이 뜹니다. 안 뜨면 주소창에 <code>http://192.168.4.1</code> 을 적습니다. 넣을 값은 과제 문서를 따릅니다.</span></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>안 될 때</h2>
+    <table>
+      <tr><th>목록에 기기가 없다</th><td>초록 불이 깜빡이는 상태인지 봅니다(2번). 케이블을 바꿔 봅니다. 그래도 없으면 "모든 포트 보기"로 다시 누릅니다.</td></tr>
+      <tr><th>"연결하지 못했습니다"</th><td>다른 프로그램(시리얼 모니터, 이 페이지를 연 다른 탭)이 기기를 쓰고 있으면 닫습니다. 케이블을 뺐다 꽂고 2번부터 다시 합니다.</td></tr>
+      <tr><th>설치 뒤 화면이 꺼져 있다</th><td>정상입니다. 전원 버튼을 한 번 누르면 켜집니다.</td></tr>
+      <tr><th>설치하면 저장한 설정이 지워지나</th><td>지워지지 않습니다. Wi-Fi·브로커·기기 ID 는 그대로 남습니다.</td></tr>
+      <tr><th>기기를 끄려면</th><td>전원 버튼을 빠르게 두 번 누릅니다.</td></tr>
+      <tr><th>설정을 다시 하려면</th><td>B 버튼을 5초 누르고 있으면 설정 안내 화면이 다시 나옵니다.</td></tr>
+    </table>
+  </div>
+</main>
+
+<script type="module">
+import { ESPLoader, Transport } from "./vendor/esptool-js-0.8.1.js";
+
+const $ = (id) => document.getElementById(id);
+const logBox = $("log"), statusBox = $("status"), bar = $("bar");
+const buttons = [$("install"), $("installAll")];
+const ESPRESSIF_USB = 0x303a;
+
+function log(line) { logBox.textContent += line + "\n"; logBox.scrollTop = logBox.scrollHeight; }
+function say(text, kind = "") { statusBox.textContent = text; statusBox.className = kind; }
+const terminal = { clean() {}, writeLine: (s) => log(s), write: (s) => { logBox.textContent += s; } };
+
+if (!("serial" in navigator)) {
+  $("unsupported").hidden = false;
+  buttons.forEach((b) => (b.disabled = true));
+}
+
+let manifest = null;
+fetch("fw/manifest.json", { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .then((m) => { manifest = m; $("version").textContent = `펌웨어 ${m.version}`; })
+  .catch(() => { say("펌웨어 파일을 찾지 못했습니다. 잠시 뒤 새로 고쳐 주세요.", "bad"); buttons.forEach((b) => (b.disabled = true)); });
+
+async function loadFiles() {
+  const out = [];
+  for (const f of manifest.files) {
+    const r = await fetch(f.path, { cache: "no-store" });
+    if (!r.ok) throw new Error(`${f.path} 을(를) 받지 못했습니다 (${r.status})`);
+    out.push({ data: new Uint8Array(await r.arrayBuffer()), address: f.address });
+  }
+  return out;
+}
+
+async function install(showAll) {
+  buttons.forEach((b) => (b.disabled = true));
+  logBox.textContent = "";
+  bar.hidden = true;
+  let transport = null;
+  try {
+    say("목록에서 기기를 골라 주세요…");
+    const port = await navigator.serial.requestPort(showAll ? {} : { filters: [{ usbVendorId: ESPRESSIF_USB }] });
+
+    say("펌웨어 파일을 받는 중…");
+    const files = await loadFiles();
+    const total = files.reduce((n, f) => n + f.data.length, 0);
+
+    say("기기에 연결하는 중…");
+    transport = new Transport(port, false);
+    const loader = new ESPLoader({ transport, baudrate: 115200, terminal, debugLogging: false });
+    // 기기를 스스로 리셋시키지 않는다. 전원 버튼으로 이미 설치 모드에 들어와 있어야 한다.
+    const chip = await loader.main("no_reset");
+    log(`연결됨: ${chip}`);
+    if (!/ESP32-S3/i.test(chip)) throw new Error(`이 펌웨어는 ESP32-S3 용입니다. 연결된 칩: ${chip}`);
+
+    bar.hidden = false;
+    bar.value = 0;
+    const done = files.map(() => 0);
+    await loader.writeFlash({
+      fileArray: files,
+      flashMode: "keep",
+      flashFreq: "keep",
+      flashSize: "keep",
+      eraseAll: false,
+      compress: true,
+      reportProgress: (index, written, size) => {
+        done[index] = files[index].data.length * (written / size);
+        const pct = Math.floor((done.reduce((a, b) => a + b, 0) / total) * 100);
+        bar.value = pct;
+        say(`설치하는 중… ${pct}%`);
+      },
+    });
+    bar.value = 100;
+    try { await loader.after("hard_reset"); } catch (e) { log(`리셋 신호: ${e.message}`); }
+    say("설치가 끝났습니다. 전원 버튼을 한 번 눌러 기기를 켜 주세요.", "ok");
+  } catch (e) {
+    log(String(e && e.stack ? e.stack : e));
+    if (e && e.name === "NotFoundError") say("기기를 고르지 않았습니다. 다시 눌러 주세요.");
+    else if (e && /Failed to open|already open|NetworkError/i.test(e.message)) say("연결하지 못했습니다. 다른 프로그램이나 탭이 기기를 쓰고 있지 않은지 확인하고, 케이블을 뺐다 꽂은 뒤 2번부터 다시 해 주세요.", "bad");
+    else if (e && /connect|sync|timeout|No serial data/i.test(e.message)) say("기기가 응답하지 않습니다. 초록 불이 깜빡이는 상태인지 확인하고 2번부터 다시 해 주세요.", "bad");
+    else say(`설치하지 못했습니다: ${e && e.message ? e.message : e}`, "bad");
+  } finally {
+    try { if (transport) await transport.disconnect(); } catch (e) { /* 이미 닫힘 */ }
+    if ("serial" in navigator && manifest) buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+$("install").addEventListener("click", () => install(false));
+$("installAll").addEventListener("click", () => install(true));
+</script>
+</body>
+</html>
