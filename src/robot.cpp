@@ -649,7 +649,7 @@ void robotDraw() {
   Action* a = running();
   if (a) {
     canvas.setTextColor(TFT_MAGENTA, TFT_BLACK);
-    canvas.printf("%s: hold B 1s", String(a->type).substring(0, 12).c_str());
+    canvas.printf("%s: hold B 1s", String(a->type).substring(0, 10).c_str());
   } else if (tilted) {
     canvas.setTextColor(TFT_RED, TFT_BLACK);
     canvas.print("FATAL: tilted > 45");
@@ -663,6 +663,6 @@ void robotDraw() {
     canvas.print(hint);
   } else {
     canvas.setTextColor(TFT_DARKGREY, TFT_BLACK);
-    canvas.print("A:go  B 1s:done  B 5s:setup");
+    canvas.print("A:go B1s:done B5s:setup");   // 화면 폭(오른쪽 148px)에 들어가는 길이
   }
 }
